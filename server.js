@@ -142,7 +142,7 @@ app.get('/api/items', requireAuth, async (req, res) => {
 app.post('/api/items', requireAuth, async (req, res) => {
   const { title = 'Untitled' } = req.body;
   const db = await getDb();
-  db.run('INSERT INTO work_items (title) VALUES (?)', [title]);
+  db.run("INSERT INTO work_items (title, updated_at) VALUES (?, datetime('now'))", [title]);
   const row = dbOne(db, 'SELECT last_insert_rowid() as id');
   const newId = row ? row.id : null;
   persist();

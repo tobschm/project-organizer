@@ -50,7 +50,7 @@ async function getDb() {
   }
 
   if (!colNames.includes('updated_at')) {
-    db.run("ALTER TABLE work_items ADD COLUMN updated_at TEXT NOT NULL DEFAULT (datetime('now'))");
+    db.run("ALTER TABLE work_items ADD COLUMN updated_at TEXT");
     db.run("UPDATE work_items SET updated_at = datetime('now')");
   }
 

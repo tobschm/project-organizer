@@ -73,7 +73,7 @@ app.get('/api/config', requireAuth, (req, res) => {
   res.json(result);
 });
 
-app.post('/api/login', (req, res) => {
+app.post('/api/login', async (req, res) => {
   const { password, dbPath: requestedDbPath } = req.body;
   if (!password || password !== PASSWORD) {
     return res.status(401).json({ error: 'Incorrect password' });
@@ -96,6 +96,17 @@ app.post('/api/login', (req, res) => {
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
+
+  const deleteAfterDays = parseInt(config['deleteAfterAmountOfDays'], 10);
+  if (!isNaN(deleteAfterDays) && deleteAfterDays > 0) {
+    const db = await getDb();
+    db.run(
+      "DELETE FROM work_items WHERE status = 'done' AND updated_at < datetime('now', ?)",
+      [`-${deleteAfterDays} days`]
+    );
+    persist();
+  }
+
   res.json({ ok: true });
 });
 
@@ -120,7 +131,7 @@ function dbAll(db, sql, params) {
   return values.map(row => Object.fromEntries(columns.map((col, i) => [col, row[i]])));
 }
 
-const ITEM_COLS = 'id, title, description, status, category, created_at';
+const ITEM_COLS = 'id, title, description, status, category, created_at, updated_at';
 
 // --- Work item routes (all require auth) ---
 app.get('/api/items', requireAuth, async (req, res) => {
@@ -161,7 +172,7 @@ app.put('/api/items/:id', requireAuth, async (req, res) => {
   const newCategory = category !== undefined ? category : existing.category;
 
   db.run(
-    'UPDATE work_items SET title = ?, description = ?, status = ?, category = ? WHERE id = ?',
+    "UPDATE work_items SET title = ?, description = ?, status = ?, category = ?, updated_at = datetime('now') WHERE id = ?",
     [newTitle, newDesc, newStatus, newCategory, req.params.id]
   );
   persist();

@@ -49,6 +49,11 @@ async function getDb() {
     db.run("ALTER TABLE work_items ADD COLUMN category TEXT NOT NULL DEFAULT 'None'");
   }
 
+  if (!colNames.includes('updated_at')) {
+    db.run("ALTER TABLE work_items ADD COLUMN updated_at TEXT NOT NULL DEFAULT (datetime('now'))");
+    db.run("UPDATE work_items SET updated_at = datetime('now')");
+  }
+
   persist();
   return db;
 }
